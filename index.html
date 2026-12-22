@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pulse Export Desk</title>
+<meta name="claude:search" content="An export desk for tur and chana, in the style of a B2B marketplace seller page. List products, record buyer enquiries, draft quotes, and search or add buyers.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2e6;--card:#fff;--ink:#172b1f;--mute:#53665a;--line:#c5d0bd;--field:#1f5c3a;--on:#fff;--grain:#f2b705;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101a14;--card:#19261d;--ink:#e8efe3;--mute:#a3b5a7;--line:#334538;--field:#8ccf9f;--on:#0e1a12}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101a14;--card:#19261d;--ink:#e8efe3;--mute:#a3b5a7;--line:#334538;--field:#8ccf9f;--on:#0e1a12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:20px 16px}
+h1{font-size:2.1rem;line-height:1.05;margin:0 0 6px;font-weight:800}
+p{margin:4px 0}.m{color:var(--mute)}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px;min-width:0}
+button{cursor:pointer;font-weight:600}
+.main{background:var(--field);color:var(--on);border-color:var(--field)}
+:focus-visible{outline:3px solid var(--grain);outline-offset:1px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+#q{grid-column:1/-1;border:2px solid var(--field)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+article{background:var(--card);border-left:6px solid var(--grain);padding:14px;margin:10px 0}
+h2{margin:0;font-size:1.15rem}
+a{color:var(--field);font-weight:600;overflow-wrap:anywhere}
+details{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<nav class="row" style="justify-content:flex-start;margin-bottom:16px"><button data-v="products">Products</button><button data-v="enq">Enquiries</button><button data-v="buyers">Buyers</button><button data-v="profile">My company</button></nav>
+<section id="buyers" hidden>
+<h1>Find a buyer for your harvest</h1>
+<p class="m">Listings marked “Sample” are made up. Add or import real buyers before contacting anyone.</p>
+<div class="grid">
+<input id="q" type="search" placeholder="Search crop, buyer or place" aria-label="Search">
+<select id="crop" aria-label="Crop"></select>
+<select id="type" aria-label="Buyer type"></select>
+<input id="qty" type="number" min="0" placeholder="Tonnes you have" aria-label="Tonnes you have">
+<select id="sort" aria-label="Sort"><option value="name">Sort by name</option><option value="min">Smallest minimum first</option></select>
+</div>
+<div class="row"><b id="count" aria-live="polite"></b><label><input type="checkbox" id="saved"> Shortlist only</label></div>
+<div id="list"></div>
+
+<details>
+<summary>Add a buyer</summary>
+<form id="add" class="grid">
+<input name="name" required placeholder="Buyer name" aria-label="Buyer name">
+<input name="type" required placeholder="Type, e.g. Wholesaler" aria-label="Type">
+<input name="crops" required placeholder="Crops, e.g. Rice; Onion" aria-label="Crops">
+<input name="place" required placeholder="Town or region" aria-label="Place">
+<input name="min" type="number" min="0" step="any" placeholder="Minimum tonnes" aria-label="Minimum tonnes">
+<input name="contact" required placeholder="Phone or email" aria-label="Contact">
+<button class="main">Add buyer</button>
+</form>
+</details>
+<details>
+<summary>Import buyers from CSV</summary>
+<p class="m">Columns in this order, with a header row: name, type, crops, place, min, contact. Separate crops with semicolons; don’t use commas inside a value.</p>
+<input type="file" id="file" accept=".csv,text/csv" aria-label="CSV file">
+<p id="msg" role="status"></p>
+</details>
+<p class="m">Buyers you add are saved only in this browser.</p>
+</section>
+
+<section id="products">
+<h1>Tur and chana for export</h1>
+<p class="m">Prices and specifications are examples. Replace them with your own.</p>
+<div id="plist"></div>
+<details><summary>Add or update a product</summary>
+<form id="pform" class="grid">
+<input name="name" required placeholder="Product name" aria-label="Product name">
+<input name="hs" placeholder="HS code" aria-label="HS code">
+<input name="price" type="number" min="0" placeholder="Price, USD per tonne" aria-label="Price in USD per tonne">
+<input name="moq" type="number" min="0" required placeholder="Minimum order, tonnes" aria-label="Minimum order in tonnes">
+<input name="supply" type="number" min="0" placeholder="Tonnes per month" aria-label="Tonnes per month">
+<input name="spec" placeholder="Grade, moisture, packing" aria-label="Specifications">
+<label style="grid-column:1/-1">Photo <input name="photo" type="file" accept="image/*"></label>
+<button class="main">Save product</button>
+</form></details>
+</section>
+
+<section id="enq" hidden>
+<h1>Enquiries</h1>
+<form id="eform" class="grid">
+<input name="buyer" required placeholder="Buyer company" aria-label="Buyer company">
+<input name="country" required placeholder="Country" aria-label="Country">
+<select name="product" id="eprod" aria-label="Product"></select>
+<input name="tonnes" type="number" min="0" step="any" required placeholder="Tonnes needed" aria-label="Tonnes needed">
+<input name="email" type="email" required placeholder="Buyer email" aria-label="Buyer email">
+<input name="note" placeholder="Port, terms, notes" aria-label="Notes">
+<button class="main">Save enquiry</button>
+</form>
+<div id="elist"></div>
+</section>
+
+<section id="profile" hidden>
+<h1>My company</h1>
+<p class="m">These details go into your quotes.</p>
+<form id="cform" class="grid">
+<input name="company" placeholder="Company name" aria-label="Company name">
+<input name="person" placeholder="Your name" aria-label="Your name">
+<input name="phone" placeholder="Phone" aria-label="Phone">
+<input name="iec" placeholder="IEC number" aria-label="IEC number">
+<input name="apeda" placeholder="APEDA RCMC number" aria-label="APEDA RCMC number">
+<button class="main">Save details</button>
+</form>
+<p id="cmsg" role="status"></p>
+</section>
+</main>
+<script>
+if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(){while(this.firstChild)this.removeChild(this.firstChild);this.append.apply(this,arguments)};
+if(!Object.fromEntries)Object.fromEntries=function(it){var o={};Array.from(it).forEach(function(p){o[p[0]]=p[1]});return o};
+window.onerror=function(m){var p=document.createElement('p');p.setAttribute('role','alert');p.textContent='The app hit a problem: '+m;document.body.prepend(p)};
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const S=(name,type,crops,place,min)=>({id:name,name,type,crops,place,min,contact:'',sample:true});
+const samples=[
+S('Green Valley Traders','Wholesaler','Rice; Wheat; Maize','North district',10),
+S('Sunrise Foods','Processor','Tomato; Chilli','East district',5),
+S('Harbor Export House','Exporter','Banana; Mango; Onion','Port city',20),
+S('City Fresh Mart','Retailer','Tomato; Onion; Potato','Central city',1),
+S('Hill Mills','Processor','Wheat; Maize','West district',15),
+S('Farmers Table Co-op','Cooperative','Rice; Potato; Mango','South district',0.5)];
+function load(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return []}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){$('msg').textContent='This browser could not save your changes.'}}
+let mine=load('buyers'),short=new Set(load('short'));
+const crops=b=>b.crops.split(';').map(c=>c.trim()).filter(Boolean);
+const all=()=>[...mine,...samples];
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function options(id,label,values){const s=$(id),old=s.value;s.replaceChildren(new Option(label,''),...[...new Set(values)].sort().map(v=>new Option(v,v)));s.value=old}
+function refresh(){options('crop','All crops',all().flatMap(crops));options('type','All buyer types',all().map(b=>b.type));render()}
+function render(){
+ const q=$('q').value.trim().toLowerCase(),c=$('crop').value,t=$('type').value,n=parseFloat($('qty').value);
+ const found=all().filter(b=>(!q||[b.name,b.crops,b.place].join(' ').toLowerCase().includes(q))&&(!c||crops(b).includes(c))&&(!t||b.type===t)&&(isNaN(n)||b.min<=n)&&(!$('saved').checked||short.has(b.id)))
+  .sort((a,b)=>$('sort').value==='min'?a.min-b.min:a.name.localeCompare(b.name));
+ $('count').textContent=found.length+(found.length===1?' buyer':' buyers');
+ $('list').replaceChildren(...found.map(b=>{
+  const a=el('article'),head=el('div','','row'),star=el('button',short.has(b.id)?'★ Shortlisted':'☆ Shortlist');
+  star.onclick=()=>{short.has(b.id)?short.delete(b.id):short.add(b.id);store('short',[...short]);render()};
+  head.append(el('h2',b.name),star);
+  a.append(head,el('p',b.type+(b.sample?' (Sample)':'')+', '+b.place,'m'),el('p','Buys: '+crops(b).join(', ')),el('p','Minimum: '+b.min+' t','m'));
+  if(b.contact){const link=el('a',b.contact);link.href=(b.contact.includes('@')?'mailto:':'tel:')+b.contact.replace(/\s/g,'');a.append(link)}
+  if(!b.sample){const d=el('button','Remove');let sure=false;d.onclick=()=>{if(!sure){sure=true;d.textContent='Tap again to remove';return}mine=mine.filter(x=>x.id!==b.id);store('buyers',mine);refresh()};const w=el('p');w.append(d);a.append(w)}
+  return a}));
+ if(!found.length)$('list').append(el('p','No buyers match. Try another crop or clear the tonnes box.'));
+}
+const make=o=>({...o,min:parseFloat(o.min)||0,id:Date.now()+'-'+Math.random()});
+$('add').onsubmit=e=>{e.preventDefault();mine.push(make(Object.fromEntries(new FormData(e.target))));store('buyers',mine);e.target.reset();refresh()};
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ const rows=(await f.text()).split(/\r?\n/).slice(1).map(r=>r.split(',').map(x=>x.trim())).filter(r=>r.length===6&&r[0]&&r[2]);
+ rows.forEach(([name,type,crops,place,min,contact])=>mine.push(make({name,type,crops,place,min,contact})));
+ store('buyers',mine);refresh();$('msg').textContent=rows.length?'Imported '+rows.length+' buyers.':'No valid rows found. Check the column order.';e.target.value='';
+};
+document.querySelector('.grid').oninput=render;$('saved').onchange=render;
+refresh();
+
+let prods=load('products'),enq=load('enquiries'),co=load('company')[0]||{};
+if(!prods.length)prods=[{name:'Tur (pigeon pea), whole',hs:'07136000',price:'',moq:25,supply:100,spec:'Machine cleaned, 50 kg bags'},{name:'Kabuli chana (chickpea)',hs:'07132000',price:'',moq:25,supply:100,spec:'Sortex cleaned, 50 kg bags'}];
+function show(v){['products','enq','buyers','profile'].forEach(x=>$(x).hidden=x!==v);document.querySelectorAll('[data-v]').forEach(b=>b.className=b.dataset.v===v?'main':'')}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
+function drawP(){
+ $('plist').replaceChildren(...prods.map(p=>{const a=el('article');if(p.photo){const i=el('img');i.src=p.photo;i.alt=p.name;i.style.maxWidth='100%';a.append(i)}
+  const b=el('button','Add enquiry');b.onclick=()=>{$('eprod').value=p.name;show('enq')};
+  a.append(el('h2',p.name),el('p','HS '+(p.hs||'not set')+'. '+(p.spec||'')),el('p',(p.price?'USD '+p.price+' per tonne':'Price on request')+', minimum '+p.moq+' t, '+(p.supply||0)+' t a month','m'),b);return a}));
+ $('eprod').replaceChildren(...prods.map(p=>new Option(p.name)));
+}
+function quote(e){const p=prods.find(x=>x.name===e.product)||{};return `Dear ${e.buyer},\n\nThank you for your enquiry for ${e.tonnes} t of ${e.product}.\nPrice: ${p.price?'USD '+p.price+' per tonne':'[add price]'}\nSpecification: ${p.spec||'[add]'}\nMinimum order: ${p.moq} t\nDelivery and payment terms: [add]\n\n${co.person||'[your name]'}\n${co.company||'[company]'}\n${co.phone||''}${co.iec?'\nIEC: '+co.iec:''}${co.apeda?'\nAPEDA RCMC: '+co.apeda:''}`}
+function drawE(){
+ $('elist').replaceChildren(...enq.map(e=>{const a=el('article'),l=el('a','Email quote'),t=el('textarea'),s=el('button',e.done?'Quoted':'Mark as quoted');
+  t.value=quote(e);t.rows=8;t.style.width='100%';t.setAttribute('aria-label','Quote draft');
+  const link=()=>l.href='mailto:'+e.email+'?subject='+encodeURIComponent('Quote: '+e.product)+'&body='+encodeURIComponent(t.value);t.oninput=link;link();
+  s.onclick=()=>{e.done=!e.done;store('enquiries',enq);drawE()};
+  const d=el('details');d.append(el('summary','Quote draft'),t,l);
+  a.append(el('h2',e.buyer+', '+e.country),el('p',e.tonnes+' t of '+e.product),el('p',e.email+(e.note?'. '+e.note:''),'m'),s,d);return a}));
+ if(!enq.length)$('elist').append(el('p','No enquiries yet. Record one above when a buyer contacts you.'));
+}
+$('pform').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,p=Object.fromEntries(new FormData(f)),file=p.photo;delete p.photo;
+ const old=prods.find(x=>x.name===p.name);if(old)p.photo=old.photo;
+ if(file&&file.size)try{const m=await createImageBitmap(file),c=el('canvas'),k=Math.min(1,600/m.width);c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);p.photo=c.toDataURL('image/jpeg',.7)}catch(e){}
+ old?Object.assign(old,p):prods.push(p);store('products',prods);f.reset();drawP();drawE()};
+$('eform').onsubmit=ev=>{ev.preventDefault();enq.unshift(Object.fromEntries(new FormData(ev.target)));store('enquiries',enq);ev.target.reset();drawE()};
+for(const k in co)if($('cform').elements[k])$('cform').elements[k].value=co[k];
+$('cform').onsubmit=ev=>{ev.preventDefault();co=Object.fromEntries(new FormData(ev.target));$('cmsg').textContent='Details saved.';store('company',[co]);drawE()};
+drawP();drawE();show('products');
+</script>
+</body>
+</html>
